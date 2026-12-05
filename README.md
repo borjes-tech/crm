@@ -89,4 +89,4 @@ Phase C:  crm_campaign → crm_intake → crm_target → crm_report
 
 ## Status
 
-Version 0.1.0. Licensed under the Business Source License 1.1, see [`LICENSE`](./LICENSE).
+Version 0.1.0. Licensed under the Apache License 2.0, see [`LICENSE`](./LICENSE).
