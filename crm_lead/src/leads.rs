@@ -347,12 +347,9 @@ fn resolve_parties(lead: &Record, input: &ConvertInput) -> Result<(Option<String
 
     if contact.is_none() {
         if let Some(email) = text(lead, "email") {
-            let found: Value = plugins::call("party", "search", &json!({ "q": email, "kind": "person" }))?;
-            if let Some(rows) = found.as_array() {
-                if let Some(first) = rows.first() {
-                    contact = text(first, "id").map(str::to_string);
-                }
-            }
+            // The directory keeps addresses in lower case.
+            let found: Value = plugins::call("party", "search", &json!({ "filter": { "email": email.trim().to_lowercase() }, "kind": "person" }))?;
+            contact = found["rows"][0]["id"].as_str().map(str::to_string);
         }
         if contact.is_none() {
             let name = text(lead, "person_name").unwrap_or("Lead contact");
@@ -370,12 +367,12 @@ fn resolve_parties(lead: &Record, input: &ConvertInput) -> Result<(Option<String
 
     if org.is_none() {
         if let Some(org_name) = text(lead, "org_name") {
-            let found: Value = plugins::call("party", "search", &json!({ "q": org_name, "kind": "organization" }))?;
-            if let Some(rows) = found.as_array() {
-                if let Some(first) = rows.first() {
-                    org = text(first, "id").map(str::to_string);
-                }
-            }
+            let found: Value = plugins::call("party", "search", &json!({ "filter": { "display_name": { "like": org_name.trim() } }, "kind": "organization", "limit": 500 }))?;
+            // "Acme" must not become "Acme Trading".
+            org = found["rows"].as_array().into_iter().flatten()
+                .find(|row| row["display_name"].as_str().is_some_and(|name| name.trim().to_lowercase() == org_name.trim().to_lowercase()))
+                .and_then(|row| row["id"].as_str())
+                .map(str::to_string);
             if org.is_none() {
                 let organization: Record =
                     plugins::call("party", "create_organization", &json!({ "name": org_name }))?;
@@ -385,11 +382,11 @@ fn resolve_parties(lead: &Record, input: &ConvertInput) -> Result<(Option<String
     }
 
     if let (Some(contact_id), Some(org_id)) = (&contact, &org) {
-        let _: Value = plugins::call(
-            "party",
-            "update_party",
-            &json!({ "id": contact_id, "parent": org_id }),
-        )?;
+        // Somebody already in the directory under another organization stays there.
+        let person: Value = plugins::call("party", "get_party", &json!({ "id": contact_id }))?;
+        if person["parent"].is_null() {
+            let _: Value = plugins::call("party", "update_party", &json!({ "id": contact_id, "parent_id": org_id }))?;
+        }
     }
     Ok((contact, org))
 }

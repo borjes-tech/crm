@@ -1,7 +1,7 @@
 [workspace]
 name = "crm"
 label = "Customer Relationship Management"
-version = "0.1.0"
+version = "0.2.0"
 description = "Leads, deals, customers, activities, SLA, campaigns and CRM reporting."
 long_description = """
 CRM addons for Aether. Identity is party-owned; the pipeline is an append-only stage history;
