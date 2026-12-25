@@ -35,6 +35,7 @@
       "type": "string",
       "required": true,
       "max_length": 200,
+      "index": "fulltext_partial",
       "id": "fld_lttlka5pb3"
     },
     {
